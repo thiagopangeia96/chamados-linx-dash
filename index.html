@@ -39,7 +39,7 @@ body{font-family:-apple-system,'Segoe UI',sans-serif;background:var(--lav-l);col
 .pending-nome{font-size:13px;font-weight:700;color:var(--txt);}
 .pending-det{font-size:11px;color:var(--txt-s);margin-top:2px;}
 .filtros{background:#fff;border-radius:12px;border:1px solid var(--brd);padding:12px 14px;margin-bottom:14px;}
-.filtros-grid{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;}
+.filtros-grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:8px;}
 .filtros-grid input,.filtros-grid select{padding:8px 12px;border:1.5px solid var(--brd);border-radius:8px;font-size:13px;font-family:inherit;outline:none;color:var(--txt);}
 .clr-btn{padding:8px 12px;border:1px solid var(--brd);border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;background:#fff;color:var(--roxo);}
 .ch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;}
@@ -136,6 +136,7 @@ body{font-family:-apple-system,'Segoe UI',sans-serif;background:var(--lav-l);col
   <div class="filtros">
     <div class="filtros-grid">
       <input type="text" id="fBusca" placeholder="Buscar..." oninput="renderChamados()">
+      <select id="fGrupo" onchange="renderChamados()"><option value="">Todos os grupos</option></select>
       <select id="fSetor" onchange="renderChamados()"><option value="">Todos os setores</option></select>
       <select id="fUrg" onchange="renderChamados()"><option value="">Todas as urgências</option><option>Alto</option><option>Médio</option><option>Baixo</option></select>
       <button class="clr-btn" onclick="limparFiltros()">✕</button>
@@ -256,10 +257,13 @@ function urlFoto(id){return'https://drive.google.com/thumbnail?id='+id+'&sz=w400
 
 function popularSetores(){
   var setores=[...new Set(todos.map(function(c){return c.setor;}))].filter(Boolean).sort();
-  var sel=document.getElementById('fSetor');
-  var cur=sel.value;
-  sel.innerHTML='<option value="">Todos os setores</option>';
-  setores.forEach(function(s){sel.innerHTML+='<option'+(s===cur?' selected':'')+'>'+s+'</option>';});
+  var grupos=[...new Set(todos.map(function(c){return c.grupo;}))].filter(Boolean).sort();
+  var selS=document.getElementById('fSetor'), curS=selS.value;
+  selS.innerHTML='<option value="">Todos os setores</option>';
+  setores.forEach(function(s){selS.innerHTML+='<option'+(s===curS?' selected':'')+'>'+s+'</option>';});
+  var selG=document.getElementById('fGrupo'), curG=selG.value;
+  selG.innerHTML='<option value="">Todos os grupos</option>';
+  grupos.forEach(function(g){selG.innerHTML+='<option'+(g===curG?' selected':'')+'>'+g+'</option>';});
 }
 
 function renderKPIs(){
@@ -285,7 +289,7 @@ function renderPainel(){
   document.getElementById('listaPendentes').innerHTML=abertos.map(function(ch){
     var uc=urgClass(ch.urgencia);
     return '<div class="pending-item '+uc+'" onclick="abrirCard(\''+ch.numero+'\')">'
-      +'<div class="pending-nome">#'+ch.numero+' — '+ch.motivo+'</div>'
+      +'<div class="pending-nome">#'+ch.numero+' — '+ch.descricao+'</div>'
       +'<div class="pending-det">'+ch.setor+' · '+ch.urgencia+' · '+statusFinal(ch)+'</div>'
       +'</div>';
   }).join('');
@@ -312,6 +316,7 @@ function limparFiltro(){
 
 function limparFiltros(){
   document.getElementById('fBusca').value='';
+  document.getElementById('fGrupo').selectedIndex=0;
   document.getElementById('fSetor').selectedIndex=0;
   document.getElementById('fUrg').selectedIndex=0;
   limparFiltro();
@@ -319,6 +324,7 @@ function limparFiltros(){
 
 function renderChamados(){
   var busca=(document.getElementById('fBusca').value||'').toUpperCase();
+  var fGrupo=document.getElementById('fGrupo').value;
   var fSetor=document.getElementById('fSetor').value;
   var fUrg=document.getElementById('fUrg').value;
   var lista=todos.filter(function(ch){
@@ -329,10 +335,11 @@ function renderChamados(){
       if(filtroKPIAtivo==='resolvido'&&s!=='resolvido'&&s!=='fechado')return false;
       if(filtroKPIAtivo==='alto'&&urgClass(ch.urgencia)!=='alto')return false;
     }
+    if(fGrupo&&ch.grupo!==fGrupo)return false;
     if(fSetor&&ch.setor!==fSetor)return false;
     if(fUrg&&ch.urgencia!==fUrg)return false;
     if(busca){
-      var txt=(ch.numero+ch.motivo+ch.solicitante+ch.setor+ch.impacto).toUpperCase();
+      var txt=(ch.numero+ch.descricao+ch.grupo+ch.subgrupo+ch.solicitante+ch.setor+ch.impacto).toUpperCase();
       if(txt.indexOf(busca)<0)return false;
     }
     return true;
@@ -349,7 +356,8 @@ function renderChamados(){
     var sf=statusFinal(ch);
     return '<div class="ch-card '+uc+'" onclick="abrirCard(\''+ch.numero+'\')">'
       +'<div class="ch-num">#'+ch.numero+'</div>'
-      +'<div class="ch-motivo">'+ch.motivo+'</div>'
+      +'<div style="font-size:10px;color:var(--roxo);font-weight:700;margin-bottom:2px">'+ch.grupo+(ch.subgrupo?' · '+ch.subgrupo:'')+'</div>'
+      +'<div class="ch-motivo">'+ch.descricao+'</div>'
       +'<div class="ch-info"><span>📅 '+ch.dataAbertura+'</span><span>👤 '+ch.solicitante+'</span><span>🏢 '+ch.setor+'</span></div>'
       +'<div style="margin-top:6px;">'
         +'<span class="pill pill-'+uc+'">'+ch.urgencia+'</span> '
@@ -363,8 +371,8 @@ function abrirCard(numero){
   var ch=todos.find(function(c){return c.numero===numero;});
   if(!ch)return;
   chAtual=ch;
-  document.getElementById('fcNum').textContent='#'+ch.numero;
-  document.getElementById('fcMotivo').textContent=ch.motivo;
+  document.getElementById('fcNum').textContent='#'+ch.numero+(ch.grupo?' · '+ch.grupo+(ch.subgrupo?' / '+ch.subgrupo:''):'');
+  document.getElementById('fcMotivo').textContent=ch.descricao;
   var uc=urgClass(ch.urgencia);
   document.getElementById('fcPills').innerHTML=
     '<span class="pill pill-'+uc+'">'+ch.urgencia+'</span> '
@@ -375,9 +383,10 @@ function abrirCard(numero){
     '<div class="detail-grid">'
       +'<div class="detail-item"><div class="detail-lbl">Abertura</div><div class="detail-val">'+ch.dataAbertura+'</div></div>'
       +'<div class="detail-item"><div class="detail-lbl">Solicitante</div><div class="detail-val">'+ch.solicitante+'</div></div>'
+      +'<div class="detail-item"><div class="detail-lbl">Setor afetado</div><div class="detail-val">'+ch.setor+'</div></div>'
+      +'<div class="detail-item"><div class="detail-lbl">Grupo / Subgrupo</div><div class="detail-val">'+ch.grupo+(ch.subgrupo?' · '+ch.subgrupo:'')+'</div></div>'
     +'</div>'
-    +'<div class="sec">📋 Impacto</div>'
-    +'<div class="full-text">'+ch.impacto+'</div>';
+    +(ch.impacto?'<div class="sec">⚡ Impacto</div><div class="full-text">'+ch.impacto+'</div>':'');
   if(ch.fotos&&ch.fotos.length){
     body.innerHTML+='<div class="sec">📷 Fotos do chamado</div><div class="fotos-grid">';
     ch.fotos.forEach(function(id){

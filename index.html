@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Pangeia · Dashboard Chamados</title>
+<style>
+:root{
+  --roxo:#592C95;--roxo-esc:#3D1B6B;--roxo-cl:#AE76E5;
+  --lav:#E4D4F9;--lav-l:#F5EEFB;--amarelo:#FFD23F;
+  --txt:#2A1655;--txt-s:#6B5B8E;--brd:#D9C7F0;
+  --ok:#0F6E56;--ok-bg:#dcfce7;--ok-txt:#166534;
+  --warn:#854F0B;--warn-bg:#fef3c7;
+  --bad:#A32D2D;--bad-bg:#fee2e2;
+  --info:#185FA5;--info-bg:#dbeafe;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,'Segoe UI',sans-serif;background:var(--lav-l);color:var(--txt);min-height:100vh;}
+.topbar{background:linear-gradient(135deg,var(--roxo),var(--roxo-esc));padding:14px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(42,22,85,.3);}
+.topbar h1{font-size:17px;font-weight:800;color:#fff;display:flex;align-items:center;gap:8px;}
+.brand{background:var(--amarelo);color:var(--roxo-esc);padding:2px 8px;border-radius:12px;font-size:10px;font-weight:700;}
+.ubtn{background:var(--amarelo);color:var(--roxo-esc);border:none;padding:7px 14px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;}
+.wrap{max-width:1100px;margin:0 auto;padding:16px;}
+.kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:16px;}
+.kpi{background:#fff;border-radius:12px;border:1px solid var(--brd);padding:12px 14px;cursor:pointer;transition:all .15s;box-shadow:0 2px 6px rgba(89,44,149,.06);}
+.kpi:hover{transform:translateY(-2px);box-shadow:0 4px 14px rgba(89,44,149,.12);}
+.kpi.active{border:2px solid var(--roxo);background:var(--lav-l);}
+.kpi-lbl{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--txt-s);margin-bottom:4px;}
+.kpi-val{font-size:28px;font-weight:800;line-height:1;}
+.badge-filtro{display:none;align-items:center;gap:8px;background:var(--lav-l);border:1px solid var(--lav);border-radius:10px;padding:7px 12px;margin-bottom:12px;font-size:12px;font-weight:600;color:var(--roxo);}
+.badge-filtro.show{display:flex;}
+.painel-abertos{background:#fff;border-radius:14px;border:2px solid #fca5a5;padding:14px 16px;margin-bottom:16px;box-shadow:0 2px 8px rgba(163,45,45,.1);}
+.painel-title{font-size:11px;font-weight:800;color:var(--bad);text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px;}
+.pending-item{background:var(--bad-bg);border-radius:8px;padding:10px 12px;cursor:pointer;margin-bottom:6px;border-left:4px solid var(--bad);transition:all .15s;}
+.pending-item:hover{background:#fecaca;}
+.pending-item.medio{background:var(--warn-bg);border-left-color:#d97706;}
+.pending-item.medio:hover{background:#fde68a;}
+.pending-item.baixo{background:var(--ok-bg);border-left-color:var(--ok);}
+.pending-nome{font-size:13px;font-weight:700;color:var(--txt);}
+.pending-det{font-size:11px;color:var(--txt-s);margin-top:2px;}
+.filtros{background:#fff;border-radius:12px;border:1px solid var(--brd);padding:12px 14px;margin-bottom:14px;}
+.filtros-grid{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;}
+.filtros-grid input,.filtros-grid select{padding:8px 12px;border:1.5px solid var(--brd);border-radius:8px;font-size:13px;font-family:inherit;outline:none;color:var(--txt);}
+.clr-btn{padding:8px 12px;border:1px solid var(--brd);border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;background:#fff;color:var(--roxo);}
+.ch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;}
+.ch-card{background:#fff;border-radius:14px;border:1px solid var(--brd);padding:14px;cursor:pointer;transition:all .15s;box-shadow:0 2px 6px rgba(89,44,149,.04);}
+.ch-card:hover{border-color:var(--roxo-cl);box-shadow:0 4px 14px rgba(89,44,149,.1);}
+.ch-card.alto{border-left:4px solid var(--bad);}
+.ch-card.medio{border-left:4px solid #d97706;}
+.ch-card.baixo{border-left:4px solid var(--ok);}
+.ch-num{font-size:11px;font-family:monospace;font-weight:700;color:var(--roxo);}
+.ch-motivo{font-size:14px;font-weight:800;color:var(--txt);margin:3px 0;}
+.ch-info{display:flex;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--txt-s);margin-top:4px;}
+.pill{padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;display:inline-block;}
+.pill-alto{background:var(--bad-bg);color:var(--bad);}
+.pill-medio{background:var(--warn-bg);color:var(--warn);}
+.pill-baixo{background:var(--ok-bg);color:var(--ok-txt);}
+.pill-aberto{background:var(--bad-bg);color:var(--bad);}
+.pill-andamento{background:var(--warn-bg);color:var(--warn);}
+.pill-resolvido{background:var(--info-bg);color:var(--info);}
+.pill-fechado{background:var(--ok-bg);color:var(--ok-txt);}
+.fbk{position:fixed;inset:0;z-index:299;background:rgba(42,22,85,.25);display:none;}
+.fbk.active{display:block;}
+.fc{position:fixed;z-index:300;background:#fff;border-radius:16px;box-shadow:0 16px 64px rgba(89,44,149,.25);border:1.5px solid var(--lav);width:min(620px,96vw);max-height:88vh;display:none;flex-direction:column;top:50%;left:50%;transform:translate(-50%,-50%);animation:fi .18s ease;}
+.fc.show{display:flex;}
+@keyframes fi{from{opacity:0;transform:translate(-50%,-50%) scale(.95)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.fc-head{padding:16px 18px 12px;border-bottom:1px solid var(--lav-l);display:flex;justify-content:space-between;align-items:flex-start;flex-shrink:0;}
+.fc-body{overflow-y:auto;flex:1;padding:14px 18px 18px;}
+.fx{background:var(--lav-l);border:none;width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:15px;color:var(--txt-s);font-weight:700;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+.sec{font-size:10px;font-weight:800;color:var(--roxo);text-transform:uppercase;letter-spacing:.07em;margin:12px 0 6px;}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+.detail-item{background:var(--lav-l);border-radius:8px;padding:8px 10px;}
+.detail-lbl{font-size:9px;font-weight:700;color:var(--txt-s);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px;}
+.detail-val{font-size:13px;font-weight:600;color:var(--txt);}
+.full-text{background:var(--lav-l);border-radius:8px;padding:10px 12px;font-size:13px;color:var(--txt);line-height:1.5;margin-bottom:10px;}
+.fotos-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px;margin-bottom:10px;}
+.foto-thumb{width:100%;aspect-ratio:1;border-radius:8px;object-fit:cover;cursor:pointer;transition:transform .15s;}
+.foto-thumb:hover{transform:scale(1.06);}
+.resolucao-box{background:var(--ok-bg);border:1px solid #86efac;border-radius:10px;padding:12px;margin-bottom:10px;}
+.resolucao-box.andamento{background:var(--warn-bg);border-color:#fcd34d;}
+.resolucao-box.resolvido{background:var(--info-bg);border-color:#7dd3fc;}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:11px 18px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;border:none;transition:all .15s;width:100%;justify-content:center;margin-top:8px;}
+.btn-primary{background:linear-gradient(135deg,var(--roxo),var(--roxo-esc));color:#fff;box-shadow:0 4px 14px rgba(89,44,149,.3);}
+.btn-secondary{background:#fff;color:var(--roxo);border:1.5px solid var(--roxo);}
+.modal-overlay{position:fixed;inset:0;background:rgba(42,22,85,.3);z-index:400;display:none;align-items:flex-end;justify-content:center;}
+.modal-overlay.show{display:flex;}
+.modal{background:#fff;border-radius:20px 20px 0 0;padding:20px;width:100%;max-width:560px;max-height:90vh;overflow-y:auto;animation:slideUp .22s ease;}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-title{font-size:16px;font-weight:800;color:var(--txt);margin-bottom:14px;display:flex;justify-content:space-between;}
+.modal-close{background:none;border:none;font-size:22px;cursor:pointer;color:var(--txt-s);}
+.field{margin-bottom:12px;}
+.field label{display:block;font-size:11px;font-weight:700;color:var(--txt-s);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;}
+.field textarea,.field select{width:100%;padding:10px 12px;border:1.5px solid var(--brd);border-radius:10px;font-size:14px;font-family:inherit;outline:none;color:var(--txt);}
+.foto-upload-area{border:2px dashed var(--lav);border-radius:10px;padding:18px;text-align:center;cursor:pointer;background:var(--lav-l);}
+.fotos-preview{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;}
+.foto-prev-item{position:relative;width:60px;height:60px;}
+.foto-prev-item img{width:100%;height:100%;border-radius:6px;object-fit:cover;}
+.foto-prev-del{position:absolute;top:-4px;right:-4px;background:var(--bad);color:#fff;border:none;border-radius:50%;width:16px;height:16px;font-size:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:700;}
+.lightbox{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;}
+.lightbox.show{display:flex;}
+.lightbox img{max-width:92vw;max-height:92vh;border-radius:10px;}
+.lb-close{position:absolute;top:18px;right:22px;font-size:32px;color:#fff;cursor:pointer;font-weight:700;}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--roxo);color:#fff;padding:11px 18px;border-radius:10px;font-weight:600;font-size:13px;opacity:0;transition:all .25s;pointer-events:none;z-index:600;white-space:nowrap;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.loading{text-align:center;padding:40px;color:var(--txt-s);}
+.spin{width:28px;height:28px;border:3px solid var(--lav);border-top-color:var(--roxo);border-radius:50%;animation:spin .7s linear infinite;margin:0 auto 10px;}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:700px){.kpi-grid{grid-template-columns:repeat(3,1fr);}.filtros-grid{grid-template-columns:1fr 1fr;}.ch-grid{grid-template-columns:1fr;}.detail-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <h1><span class="brand">PANGEIA 96</span> Dashboard · Chamados</h1>
+  <button class="ubtn" onclick="carregarDados(true)">↺ Atualizar</button>
+</div>
+<div class="wrap">
+
+  <div class="kpi-grid">
+    <div class="kpi" onclick="filtrarKPI('todos')" id="kpiTodos"><div class="kpi-lbl">Total</div><div class="kpi-val" style="color:var(--roxo)" id="kTotal">—</div></div>
+    <div class="kpi" onclick="filtrarKPI('aberto')" id="kpiAberto"><div class="kpi-lbl">⚡ Abertos</div><div class="kpi-val" style="color:var(--bad)" id="kAberto">—</div></div>
+    <div class="kpi" onclick="filtrarKPI('andamento')" id="kpiAndamento"><div class="kpi-lbl">🔄 Em andamento</div><div class="kpi-val" style="color:#d97706" id="kAndamento">—</div></div>
+    <div class="kpi" onclick="filtrarKPI('resolvido')" id="kpiResolvido"><div class="kpi-lbl">✅ Resolvidos</div><div class="kpi-val" style="color:var(--ok)" id="kResolvido">—</div></div>
+    <div class="kpi" onclick="filtrarKPI('alto')" id="kpiAlto"><div class="kpi-lbl">🔴 Urgência alta</div><div class="kpi-val" style="color:var(--bad)" id="kAlto">—</div></div>
+  </div>
+
+  <div class="badge-filtro" id="badgeFiltro">
+    🔍 <strong id="badgeTxt"></strong>
+    <button onclick="limparFiltro()" style="background:none;border:none;cursor:pointer;font-size:14px;color:var(--roxo);font-weight:700;margin-left:4px;">✕</button>
+  </div>
+
+  <div class="painel-abertos" id="painelAbertos" style="display:none">
+    <div class="painel-title">🚨 Chamados em aberto</div>
+    <div id="listaPendentes"></div>
+  </div>
+
+  <div class="filtros">
+    <div class="filtros-grid">
+      <input type="text" id="fBusca" placeholder="Buscar..." oninput="renderChamados()">
+      <select id="fSetor" onchange="renderChamados()"><option value="">Todos os setores</option></select>
+      <select id="fUrg" onchange="renderChamados()"><option value="">Todas as urgências</option><option>Alto</option><option>Médio</option><option>Baixo</option></select>
+      <button class="clr-btn" onclick="limparFiltros()">✕</button>
+    </div>
+  </div>
+
+  <div class="ch-grid" id="chGrid">
+    <div class="loading"><div class="spin"></div>Carregando...</div>
+  </div>
+</div>
+
+<!-- CARD DETALHADO -->
+<div class="fbk" id="fbk" onclick="fecharCard()"></div>
+<div class="fc" id="fcCh">
+  <div class="fc-head">
+    <div style="flex:1;padding-right:10px;">
+      <div style="font-size:11px;font-family:monospace;font-weight:700;color:var(--roxo)" id="fcNum">—</div>
+      <div style="font-size:15px;font-weight:800;color:var(--txt);margin-top:2px;" id="fcMotivo">—</div>
+      <div style="margin-top:6px;" id="fcPills"></div>
+    </div>
+    <button class="fx" onclick="fecharCard()">×</button>
+  </div>
+  <div class="fc-body" id="fcBody"></div>
+</div>
+
+<!-- MODAL ATUALIZAÇÃO -->
+<div class="modal-overlay" id="modalAtualizar">
+  <div class="modal">
+    <div class="modal-title">✏️ Atualizar chamado <button class="modal-close" onclick="fecharModal()">×</button></div>
+    <div class="field">
+      <label>Status</label>
+      <select id="aStatus">
+        <option value="Em andamento">🔄 Em andamento</option>
+        <option value="Resolvido">✅ Resolvido</option>
+        <option value="Fechado">🔒 Fechado</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Descrição da resolução</label>
+      <textarea id="aTexto" rows="4" placeholder="Descreva o que foi feito..."></textarea>
+    </div>
+    <div class="field">
+      <label>Fotos (opcional · máx. 3)</label>
+      <div class="foto-upload-area" onclick="document.getElementById('fotoModalInput').click()">📷 Adicionar fotos</div>
+      <input type="file" id="fotoModalInput" accept="image/*" multiple style="display:none" onchange="adicionarFotosModal(this)">
+      <div class="fotos-preview" id="fotosModalPrev"></div>
+    </div>
+    <button class="btn btn-primary" onclick="salvarAtualizacao()">💾 Salvar</button>
+  </div>
+</div>
+
+<div class="lightbox" id="lightbox" onclick="fecharLightbox()">
+  <span class="lb-close">×</span>
+  <img id="lbImg" src="" alt="">
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby7wEV4Fc2AB-Cs66znti0ES9Ghr95A9XNA2QkzjdMswaAtYNWlv-Rf4Y3OVY2yIp8F/exec';
+var CACHE_KEY  = 'pangeia_chamados_v1';
+var CACHE_TTL  = 5*60*1000;
+var todos = [], filtroKPIAtivo = null, chAtual = null, fotosModal = [];
+
+function salvarCache(d){try{sessionStorage.setItem(CACHE_KEY,JSON.stringify({ts:Date.now(),d:d}));}catch(e){}}
+function lerCache(){try{var r=sessionStorage.getItem(CACHE_KEY);if(!r)return null;var o=JSON.parse(r);return(Date.now()-o.ts>CACHE_TTL)?null:o.d;}catch(e){return null;}}
+
+window.addEventListener('load',function(){
+  var c=lerCache();
+  if(c){processar(c);toast('⚡ Cache');}
+  else carregarDados(false);
+});
+
+function chamarScript(p,cb){
+  var url=SCRIPT_URL+'?'+Object.keys(p).map(function(k){return encodeURIComponent(k)+'='+encodeURIComponent(p[k]);}).join('&')+'&t='+Date.now();
+  fetch(url).then(function(r){return r.json();}).then(cb).catch(function(){cb({erro:'Erro de conexão'});});
+}
+
+function carregarDados(forcar){
+  if(!forcar){var c=lerCache();if(c){processar(c);return;}}
+  toast('Carregando...');
+  chamarScript({acao:'listar'},function(d){
+    if(d.erro){toast('Erro: '+d.erro);return;}
+    salvarCache(d.chamados);
+    processar(d.chamados);
+    toast('✅ '+d.chamados.length+' chamado(s)');
+  });
+}
+
+function processar(chs){
+  todos=chs;
+  popularSetores();
+  renderKPIs();
+  renderPainel();
+  renderChamados();
+}
+
+function urgClass(u){
+  if(!u)return'baixo';
+  var s=u.toLowerCase();
+  if(s==='alto')return'alto';
+  if(s==='médio'||s==='medio')return'medio';
+  return'baixo';
+}
+
+function statusFinal(ch){return ch.status||'Aberto';}
+
+function isAberto(ch){
+  var s=statusFinal(ch).toLowerCase();
+  return s==='aberto'||s==='em andamento';
+}
+
+function pillStatus(s){
+  var m={'aberto':'pill-aberto','em andamento':'pill-andamento','resolvido':'pill-resolvido','fechado':'pill-fechado'};
+  return '<span class="pill '+(m[s.toLowerCase()]||'pill-aberto')+'">'+s+'</span>';
+}
+
+function urlFoto(id){return'https://drive.google.com/thumbnail?id='+id+'&sz=w400';}
+
+function popularSetores(){
+  var setores=[...new Set(todos.map(function(c){return c.setor;}))].filter(Boolean).sort();
+  var sel=document.getElementById('fSetor');
+  var cur=sel.value;
+  sel.innerHTML='<option value="">Todos os setores</option>';
+  setores.forEach(function(s){sel.innerHTML+='<option'+(s===cur?' selected':'')+'>'+s+'</option>';});
+}
+
+function renderKPIs(){
+  var aberto=todos.filter(function(c){return statusFinal(c).toLowerCase()==='aberto';}).length;
+  var andamento=todos.filter(function(c){return statusFinal(c).toLowerCase()==='em andamento';}).length;
+  var resolvido=todos.filter(function(c){var s=statusFinal(c).toLowerCase();return s==='resolvido'||s==='fechado';}).length;
+  var alto=todos.filter(function(c){return urgClass(c.urgencia)==='alto';}).length;
+  document.getElementById('kTotal').textContent=todos.length;
+  document.getElementById('kAberto').textContent=aberto+andamento;
+  document.getElementById('kAndamento').textContent=andamento;
+  document.getElementById('kResolvido').textContent=resolvido;
+  document.getElementById('kAlto').textContent=alto;
+}
+
+function renderPainel(){
+  var abertos=todos.filter(isAberto).sort(function(a,b){
+    var ord={alto:0,medio:1,baixo:2};
+    return (ord[urgClass(a.urgencia)]||2)-(ord[urgClass(b.urgencia)]||2);
+  });
+  var painel=document.getElementById('painelAbertos');
+  if(!abertos.length){painel.style.display='none';return;}
+  painel.style.display='block';
+  document.getElementById('listaPendentes').innerHTML=abertos.map(function(ch){
+    var uc=urgClass(ch.urgencia);
+    return '<div class="pending-item '+uc+'" onclick="abrirCard(\''+ch.numero+'\')">'
+      +'<div class="pending-nome">#'+ch.numero+' — '+ch.motivo+'</div>'
+      +'<div class="pending-det">'+ch.setor+' · '+ch.urgencia+' · '+statusFinal(ch)+'</div>'
+      +'</div>';
+  }).join('');
+}
+
+function filtrarKPI(tipo){
+  if(filtroKPIAtivo===tipo){limparFiltro();return;}
+  filtroKPIAtivo=tipo;
+  document.querySelectorAll('.kpi').forEach(function(k){k.classList.remove('active');});
+  var m={todos:'kpiTodos',aberto:'kpiAberto',andamento:'kpiAndamento',resolvido:'kpiResolvido',alto:'kpiAlto'};
+  var el=document.getElementById(m[tipo]);if(el)el.classList.add('active');
+  var nomes={todos:'Todos',aberto:'Abertos',andamento:'Em andamento',resolvido:'Resolvidos/Fechados',alto:'Urgência Alta'};
+  document.getElementById('badgeFiltro').classList.add('show');
+  document.getElementById('badgeTxt').textContent=nomes[tipo];
+  renderChamados();
+}
+
+function limparFiltro(){
+  filtroKPIAtivo=null;
+  document.querySelectorAll('.kpi').forEach(function(k){k.classList.remove('active');});
+  document.getElementById('badgeFiltro').classList.remove('show');
+  renderChamados();
+}
+
+function limparFiltros(){
+  document.getElementById('fBusca').value='';
+  document.getElementById('fSetor').selectedIndex=0;
+  document.getElementById('fUrg').selectedIndex=0;
+  limparFiltro();
+}
+
+function renderChamados(){
+  var busca=(document.getElementById('fBusca').value||'').toUpperCase();
+  var fSetor=document.getElementById('fSetor').value;
+  var fUrg=document.getElementById('fUrg').value;
+  var lista=todos.filter(function(ch){
+    if(filtroKPIAtivo){
+      var s=statusFinal(ch).toLowerCase();
+      if(filtroKPIAtivo==='aberto'&&s!=='aberto'&&s!=='em andamento')return false;
+      if(filtroKPIAtivo==='andamento'&&s!=='em andamento')return false;
+      if(filtroKPIAtivo==='resolvido'&&s!=='resolvido'&&s!=='fechado')return false;
+      if(filtroKPIAtivo==='alto'&&urgClass(ch.urgencia)!=='alto')return false;
+    }
+    if(fSetor&&ch.setor!==fSetor)return false;
+    if(fUrg&&ch.urgencia!==fUrg)return false;
+    if(busca){
+      var txt=(ch.numero+ch.motivo+ch.solicitante+ch.setor+ch.impacto).toUpperCase();
+      if(txt.indexOf(busca)<0)return false;
+    }
+    return true;
+  }).sort(function(a,b){
+    var ord={alto:0,medio:1,baixo:2};
+    var d=(ord[urgClass(a.urgencia)]||2)-(ord[urgClass(b.urgencia)]||2);
+    if(d!==0)return d;
+    return b.numero.localeCompare(a.numero);
+  });
+  var grid=document.getElementById('chGrid');
+  if(!lista.length){grid.innerHTML='<div style="text-align:center;padding:40px;color:var(--txt-s)">Nenhum chamado encontrado</div>';return;}
+  grid.innerHTML=lista.map(function(ch){
+    var uc=urgClass(ch.urgencia);
+    var sf=statusFinal(ch);
+    return '<div class="ch-card '+uc+'" onclick="abrirCard(\''+ch.numero+'\')">'
+      +'<div class="ch-num">#'+ch.numero+'</div>'
+      +'<div class="ch-motivo">'+ch.motivo+'</div>'
+      +'<div class="ch-info"><span>📅 '+ch.dataAbertura+'</span><span>👤 '+ch.solicitante+'</span><span>🏢 '+ch.setor+'</span></div>'
+      +'<div style="margin-top:6px;">'
+        +'<span class="pill pill-'+uc+'">'+ch.urgencia+'</span> '
+        +pillStatus(sf)
+      +'</div>'
+      +'</div>';
+  }).join('');
+}
+
+function abrirCard(numero){
+  var ch=todos.find(function(c){return c.numero===numero;});
+  if(!ch)return;
+  chAtual=ch;
+  document.getElementById('fcNum').textContent='#'+ch.numero;
+  document.getElementById('fcMotivo').textContent=ch.motivo;
+  var uc=urgClass(ch.urgencia);
+  document.getElementById('fcPills').innerHTML=
+    '<span class="pill pill-'+uc+'">'+ch.urgencia+'</span> '
+    +pillStatus(statusFinal(ch))
+    +' <span class="pill" style="background:var(--lav-l);color:var(--roxo)">'+ch.setor+'</span>';
+  var body=document.getElementById('fcBody');
+  body.innerHTML=
+    '<div class="detail-grid">'
+      +'<div class="detail-item"><div class="detail-lbl">Abertura</div><div class="detail-val">'+ch.dataAbertura+'</div></div>'
+      +'<div class="detail-item"><div class="detail-lbl">Solicitante</div><div class="detail-val">'+ch.solicitante+'</div></div>'
+    +'</div>'
+    +'<div class="sec">📋 Impacto</div>'
+    +'<div class="full-text">'+ch.impacto+'</div>';
+  if(ch.fotos&&ch.fotos.length){
+    body.innerHTML+='<div class="sec">📷 Fotos do chamado</div><div class="fotos-grid">';
+    ch.fotos.forEach(function(id){
+      body.innerHTML+='<img class="foto-thumb" src="'+urlFoto(id)+'" onclick="event.stopPropagation();abrirLightbox(\''+urlFoto(id)+'\')" onerror="this.parentNode.removeChild(this)">';
+    });
+    body.innerHTML+='</div>';
+  }
+  if(ch.resolucaoTexto||ch.resolucaoData){
+    var rcls={'Em andamento':'andamento','Resolvido':'resolvido'}[statusFinal(ch)]||'';
+    body.innerHTML+='<div class="sec">✅ Resolução</div>'
+      +'<div class="resolucao-box '+rcls+'">'
+        +'<div style="font-size:11px;color:var(--txt-s);margin-bottom:4px">'+statusFinal(ch)+' · '+ch.resolucaoData+'</div>'
+        +'<div style="font-size:13px;color:var(--txt)">'+ch.resolucaoTexto+'</div>'
+      +'</div>';
+    if(ch.resolucaoFotos&&ch.resolucaoFotos.length){
+      body.innerHTML+='<div class="sec">📷 Fotos da resolução</div><div class="fotos-grid">';
+      ch.resolucaoFotos.forEach(function(id){
+        body.innerHTML+='<img class="foto-thumb" src="'+urlFoto(id)+'" onclick="event.stopPropagation();abrirLightbox(\''+urlFoto(id)+'\')" onerror="this.parentNode.removeChild(this)">';
+      });
+      body.innerHTML+='</div>';
+    }
+  }
+  body.innerHTML+=isAberto(ch)
+    ?'<button class="btn btn-primary" onclick="event.stopPropagation();abrirModal()">✏️ Atualizar chamado</button>'
+    :'<button class="btn btn-secondary" onclick="event.stopPropagation();abrirModal()">✏️ Editar resolução</button>';
+  document.getElementById('fcCh').classList.add('show');
+  document.getElementById('fbk').classList.add('active');
+}
+
+function fecharCard(){
+  document.getElementById('fcCh').classList.remove('show');
+  document.getElementById('fbk').classList.remove('active');
+  chAtual=null;
+}
+
+function abrirModal(){
+  if(!chAtual)return;
+  document.getElementById('aStatus').value=statusFinal(chAtual);
+  document.getElementById('aTexto').value=chAtual.resolucaoTexto||'';
+  document.getElementById('fotosModalPrev').innerHTML='';
+  fotosModal=[];
+  document.getElementById('modalAtualizar').classList.add('show');
+}
+function fecharModal(){document.getElementById('modalAtualizar').classList.remove('show');fotosModal=[];}
+
+function adicionarFotosModal(input){
+  var files=Array.from(input.files),restante=3-fotosModal.length;
+  if(restante<=0){toast('Máximo 3 fotos');return;}
+  files.slice(0,restante).forEach(function(file){
+    fotosModal.push(file);
+    var reader=new FileReader();
+    reader.onload=function(e){
+      var prev=document.getElementById('fotosModalPrev');
+      var idx=fotosModal.indexOf(file);
+      var div=document.createElement('div');div.className='foto-prev-item';
+      div.innerHTML='<img src="'+e.target.result+'"><button class="foto-prev-del" onclick="removerFotoModal('+idx+')">×</button>';
+      prev.appendChild(div);
+    };
+    reader.readAsDataURL(file);
+  });
+  input.value='';
+}
+function removerFotoModal(idx){
+  fotosModal.splice(idx,1);
+  var prev=document.getElementById('fotosModalPrev');prev.innerHTML='';
+  fotosModal.forEach(function(f,i){
+    var reader=new FileReader();
+    reader.onload=function(e){
+      var div=document.createElement('div');div.className='foto-prev-item';
+      div.innerHTML='<img src="'+e.target.result+'"><button class="foto-prev-del" onclick="removerFotoModal('+i+')">×</button>';
+      prev.appendChild(div);
+    };reader.readAsDataURL(f);
+  });
+}
+
+function salvarAtualizacao(){
+  if(!chAtual){toast('Nenhum chamado selecionado');return;}
+  var status=document.getElementById('aStatus').value;
+  var texto=document.getElementById('aTexto').value.trim();
+  toast('Salvando...');
+  uploadFotosModal(function(ids){
+    chamarScript({
+      acao:'atualizar',
+      dados:JSON.stringify({linha:chAtual.linha,status:status,texto:texto,fotos:ids})
+    },function(d){
+      if(d.ok){
+        toast('✅ Chamado atualizado!');
+        fecharModal();fecharCard();
+        sessionStorage.removeItem(CACHE_KEY);
+        carregarDados(true);
+      }else{toast('Erro: '+(d.erro||''));}
+    });
+  });
+}
+
+function uploadFotosModal(cb){
+  if(!fotosModal.length){cb([]);return;}
+  var ids=[],idx=0;
+  function proximo(){
+    if(idx>=fotosModal.length){cb(ids);return;}
+    var file=fotosModal[idx];
+    var reader=new FileReader();
+    reader.onload=function(e){
+      var b64=e.target.result.split(',')[1];
+      var CHUNK=30000,chunks=[],ci=0;
+      for(var i=0;i<b64.length;i+=CHUNK)chunks.push(b64.substring(i,i+CHUNK));
+      var uid='cm_'+Date.now()+'_'+idx;
+      function envChunk(){
+        if(ci>=chunks.length){
+          chamarScript({acao:'finalizarFoto',dados:JSON.stringify({uploadId:uid,nome:file.name,mime:file.type,totalChunks:chunks.length}),t:Date.now()},
+          function(d){if(d.ok&&d.id)ids.push(d.id);idx++;proximo();});return;
+        }
+        chamarScript({acao:'uploadChunk',dados:JSON.stringify({uploadId:uid,chunk:chunks[ci],idx:ci}),t:Date.now()+ci},
+        function(d){if(d.ok){ci++;envChunk();}else{idx++;proximo();}});
+      }
+      envChunk();
+    };
+    reader.readAsDataURL(file);
+  }
+  proximo();
+}
+
+function abrirLightbox(src){document.getElementById('lbImg').src=src;document.getElementById('lightbox').classList.add('show');}
+function fecharLightbox(){document.getElementById('lightbox').classList.remove('show');document.getElementById('lbImg').src='';}
+function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.className='toast show';setTimeout(function(){t.className='toast';},2800);}
+</script>
+</body>
+</html>
